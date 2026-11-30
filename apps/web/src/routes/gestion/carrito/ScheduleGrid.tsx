@@ -21,6 +21,9 @@ export interface GridSlot {
 
 const CANCELLED_LABEL = 'Sin carrito';
 
+/** Most people one turn can hold (cart_assignments.person_ids check in the DB). */
+const MAX_PER_TURN = 12;
+
 /** A blocked turn, keyed `date|slotId`; `reason` is the banner text (null reads "Sin carrito"). */
 export interface BlockedTurn {
   reason: string | null;
@@ -342,7 +345,9 @@ function Cell({
 }) {
   const noteId = useId();
   const persons = entry?.personIds ?? [];
-  const free = Math.max(0, max - persons.length);
+  // One "Agregar" per free place; a full turn still offers one more, up to the DB cap.
+  const addSlots =
+    persons.length >= MAX_PER_TURN ? 0 : Math.max(1, max - persons.length);
   const dimmed = highlight !== null && !persons.includes(highlight);
   const canReceive = selection !== null && !persons.includes(selection.personId);
 
@@ -421,7 +426,7 @@ function Cell({
         })}
 
         {selection === null &&
-          Array.from({ length: free }, (_, i) => (
+          Array.from({ length: addSlots }, (_, i) => (
             <button
               key={i}
               type="button"
